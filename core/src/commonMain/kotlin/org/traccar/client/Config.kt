@@ -2,18 +2,23 @@ package org.traccar.client
 
 import kotlinx.serialization.Serializable
 
+/**
+ * Tracker configuration.
+ *
+ * This fork does **not** upload anywhere. [serverUrl] and [deviceId] are kept
+ * only for API compatibility and are ignored by the engine. Captured positions
+ * are written to a local durable buffer (SQLDelight) and exposed to the host
+ * application through a position stream and query API (see [Tracker]).
+ */
 @Serializable
 data class Config(
-    val serverUrl: String,
-    val deviceId: String,
     val location: LocationConfig = LocationConfig(),
     val wakeLock: Boolean = false,
-    val buffer: Boolean = true,
     val preferPlatformProviders: Boolean = false,
     val notification: NotificationConfig = NotificationConfig(),
-) {
-    constructor(serverUrl: String, deviceId: String) : this(serverUrl, deviceId, LocationConfig())
-}
+    val serverUrl: String? = null,
+    val deviceId: String? = null,
+)
 
 @Serializable
 data class NotificationConfig(

@@ -1,6 +1,7 @@
 package org.traccar.client
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -12,19 +13,20 @@ internal fun coreModule(): Module = module {
     single<StateFlow<State>> { get<StateStore>().state }
     single { ComponentCoroutineScope() }
 
-    single<Uploader> { HttpUploader(get(), get()) }
+    // Hot stream of every accepted position; shared by the engine (producer),
+    // the tracker (producer for one-off requests) and the host (consumer).
+    single { MutableSharedFlow<Position>(extraBufferCapacity = 64) }
+
     single { LocationFilter(get(), get()) }
 
     single {
         TrackerEngine(
             stateStore = get(),
             queue = get(),
-            network = get(),
             locationSource = get(),
             signalSources = get(),
             processors = listOf(get<LocationFilter>(), get()),
-            uploader = get(),
-            buffer = get<Config>().buffer,
+            positionsEmitter = get(),
             scope = get(),
         )
     }
@@ -35,7 +37,8 @@ internal fun coreModule(): Module = module {
             stateStore = get(),
             locationSource = get(),
             batteryProcessor = get(),
-            uploader = get(),
+            queue = get(),
+            positionsEmitter = get(),
             componentScope = get(),
         )
     }

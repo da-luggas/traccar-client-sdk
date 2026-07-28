@@ -31,6 +31,24 @@ class DatabaseQueue(driver: SqlDriver) : PositionQueue {
         }
     }
 
+    override suspend fun selectAll(): List<Position> = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            queries.selectAll().executeAsList().map { row ->
+                Position(
+                    latitude = row.latitude,
+                    longitude = row.longitude,
+                    accuracy = row.accuracy,
+                    time = row.time,
+                    altitude = row.altitude,
+                    speed = row.speed,
+                    bearing = row.bearing,
+                    battery = row.battery?.toInt(),
+                    charging = row.charging?.let { it != 0L },
+                )
+            }
+        }
+    }
+
     override suspend fun peek(): Position? = withContext(Dispatchers.IO) {
         mutex.withLock {
             queries.peek().executeAsOneOrNull()?.let { row ->
@@ -53,6 +71,14 @@ class DatabaseQueue(driver: SqlDriver) : PositionQueue {
         withContext(Dispatchers.IO) {
             mutex.withLock {
                 queries.removeFirst()
+            }
+        }
+    }
+
+    override suspend fun clear() {
+        withContext(Dispatchers.IO) {
+            mutex.withLock {
+                queries.clearAll()
             }
         }
     }
